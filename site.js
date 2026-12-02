@@ -129,6 +129,16 @@ function filterPapers() {
   for (const group of publicationGroups.children) {
     group.hidden = !group.querySelector('.paper:not([hidden])');
   }
+  const jump = byId('jump-group');
+  const prompt = groupByYear
+    ? (useChinese ? '跳转至年份' : 'Jump to year')
+    : (useChinese ? '跳转至主题' : 'Jump to topic');
+  const visible = [...publicationGroups.children].filter(section => !section.hidden);
+  jump.replaceChildren(new Option(prompt, ''), ...visible.map(section => {
+    const heading = section.querySelector('h2');
+    return new Option(heading.textContent, heading.id);
+  }));
+  jump.hidden = visible.length < 2;
   if (useChinese) {
     byId('count').textContent = count === rows.length ? `共 ${count} 篇成果` : `显示 ${count} 篇，共 ${rows.length} 篇`;
   } else {
@@ -191,6 +201,14 @@ viewer.addEventListener('click', event => {
   if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) viewer.close();
 });
 
+byId('jump-group').addEventListener('change', event => {
+  const heading = byId(event.target.value);
+  if (!heading) return;
+  window.location.hash = heading.id;
+  heading.tabIndex = -1;
+  heading.focus();
+  event.target.selectedIndex = 0;
+});
 search.addEventListener('input', applyFilters);
 for (const control of filters) control.addEventListener('change', applyFilters);
 grouping.addEventListener('click', () => {

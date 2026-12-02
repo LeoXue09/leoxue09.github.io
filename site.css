@@ -88,3 +88,6 @@ dialog::backdrop{background:#05060acc}.viewer-head{display:flex;align-items:flex
 :root[lang=zh-CN] :is(h1,h2,h3){letter-spacing:normal}
 :root[lang=zh-CN] .paper .original-title{color:var(--muted);font-size:.84rem;margin-top:5px;overflow-wrap:anywhere}
 @media(max-width:680px){.language-switch{min-height:44px}}
+
+.result-bar { flex-wrap:wrap }
+#jump-group { width:auto; max-width:100%; min-width:10rem; margin:0 0 0 auto; font-size:.86rem }

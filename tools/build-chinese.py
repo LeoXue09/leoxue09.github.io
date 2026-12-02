@@ -102,6 +102,7 @@ RESEARCH_TOPICS = {
 }
 
 UI = {
+    'aria-label="Jump to publication group"': 'aria-label="跳转至成果分组"', 
     'lang="en"><head>': 'lang="zh-CN"><head>',
     "Song Xue · Published work": "薛嵩 · 研究成果",
     "Song Xue’s publications in molecular imaging, nuclear medicine and medical AI. Browse by authorship, disease, tracer family and technique.": "浏览薛嵩在分子影像、核医学与医学人工智能领域的研究成果，支持按署名角色、疾病、示踪剂类别和技术筛选。",
