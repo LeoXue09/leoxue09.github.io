@@ -3,6 +3,12 @@
 const byId = id => document.getElementById(id);
 const normalize = value => String(value).normalize('NFKC').toLowerCase().trim();
 const useChinese = document.documentElement.lang === 'zh-CN';
+const publicationGroups = byId('publication-groups');
+const grouping = byId('grouping');
+const topicGroups = [...publicationGroups.children].map(section => ({
+  section,
+  papers: [...section.querySelectorAll('.paper')],
+}));
 const rows = [...document.querySelectorAll('.paper')].map(element => ({
   element,
   searchText: normalize([
@@ -18,9 +24,10 @@ const rows = [...document.querySelectorAll('.paper')].map(element => ({
   ].join(' ')),
 }));
 const filters = [...document.querySelectorAll('select[data-field]')];
-const years = [...document.querySelectorAll('.year')];
 const search = byId('search');
 const languageLink = document.querySelector('[data-language-switch]');
+let yearGroups;
+let groupByYear = false;
 const alternatePage = new URL(languageLink.getAttribute('href'), window.location.href);
 if (alternatePage.protocol !== 'file:') {
   alternatePage.pathname = alternatePage.pathname.replace(/index\.html$/, '');
@@ -28,11 +35,62 @@ if (alternatePage.protocol !== 'file:') {
 
 function loadFilters() {
   const params = new URLSearchParams(window.location.search);
+  setGrouping(params.get('group') === 'year');
   search.value = params.get('q') || '';
   for (const control of filters) {
     control.value = params.get(control.dataset.field) || '';
     if (control.selectedIndex < 0) control.value = '';
   }
+}
+
+function dateWithinYear(paper) {
+  const date = paper.querySelector('.meta').textContent.split(' · ')[1];
+  if (useChinese) {
+    const parts = date.match(/\d+ 年 (\d+) 月(?: (\d+) 日)?/);
+    return parts ? Number(parts[1]) * 100 + Number(parts[2] || 0) : 0;
+  }
+  const parts = date.match(/^(?:(\d+) )?([A-Z][a-z]{2}) \d{4}$/);
+  if (!parts) return 0;
+  const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+  return (months.indexOf(parts[2]) + 1) * 100 + Number(parts[1] || 0);
+}
+
+function buildYearGroups() {
+  const papersByYear = new Map();
+  for (const {element} of rows) {
+    const {year} = element.dataset;
+    if (!papersByYear.has(year)) papersByYear.set(year, []);
+    papersByYear.get(year).push({element, date: dateWithinYear(element)});
+  }
+  return [...papersByYear.keys()].sort((first, second) => second - first).map(year => {
+    const section = document.createElement('section');
+    const heading = document.createElement('h2');
+    const records = document.createElement('div');
+    section.className = 'publication-group';
+    heading.id = `year-${year}`;
+    heading.textContent = useChinese ? `${year} 年` : year;
+    section.setAttribute('aria-labelledby', heading.id);
+    records.className = 'records';
+    section.append(heading, records);
+    const papers = papersByYear.get(year).sort((first, second) => second.date - first.date)
+      .map(({element}) => element);
+    return {section, papers};
+  });
+}
+
+function setGrouping(byYear) {
+  if (byYear === groupByYear) return;
+  groupByYear = byYear;
+  grouping.setAttribute('aria-checked', String(byYear));
+  if (byYear) yearGroups ??= buildYearGroups();
+  const groups = byYear ? yearGroups : topicGroups;
+  const useCards = byId('cards').getAttribute('aria-checked') === 'true';
+  for (const {section, papers} of groups) {
+    const records = section.querySelector('.records');
+    records.classList.toggle('cards', useCards);
+    records.replaceChildren(...papers);
+  }
+  publicationGroups.replaceChildren(...groups.map(({section}) => section));
 }
 
 function updateLanguageLink(query = window.location.search) {
@@ -44,7 +102,11 @@ function updateLanguageLink(query = window.location.search) {
 function applyFilters() {
   filterPapers();
   const url = new URL(window.location.href);
-  const fields = [['q', search.value], ...filters.map(control => [control.dataset.field, control.value])];
+  const fields = [
+    ['q', search.value],
+    ['group', groupByYear ? 'year' : ''],
+    ...filters.map(control => [control.dataset.field, control.value]),
+  ];
   for (const [field, value] of fields) {
     if (value) url.searchParams.set(field, value);
     else url.searchParams.delete(field);
@@ -64,7 +126,9 @@ function filterPapers() {
     element.hidden = !(matches && terms.every(term => searchText.includes(term)));
     if (!element.hidden) count++;
   }
-  for (const year of years) year.hidden = !year.querySelector('.paper:not([hidden])');
+  for (const group of publicationGroups.children) {
+    group.hidden = !group.querySelector('.paper:not([hidden])');
+  }
   if (useChinese) {
     byId('count').textContent = count === rows.length ? `共 ${count} 篇成果` : `显示 ${count} 篇，共 ${rows.length} 篇`;
   } else {
@@ -129,6 +193,10 @@ viewer.addEventListener('click', event => {
 
 search.addEventListener('input', applyFilters);
 for (const control of filters) control.addEventListener('change', applyFilters);
+grouping.addEventListener('click', () => {
+  setGrouping(!groupByYear);
+  applyFilters();
+});
 byId('reset').addEventListener('click', () => {
   search.value = '';
   for (const control of filters) control.value = '';

@@ -84,6 +84,23 @@ LABELS = {
     "Xue et al., CC BY 4.0, resized": "Xue 等，CC BY 4.0，已调整尺寸",
 }
 
+RESEARCH_TOPICS = {
+    "PET reconstruction": "PET 图像重建",
+    "Low-dose and fast imaging": "低剂量与快速成像",
+    "CT-free PET": "无 CT 的 PET 成像",
+    "Pre-therapy dose prediction": "治疗前剂量预测",
+    "Radiopharmaceutical therapy and dosimetry": "放射性药物治疗与剂量学",
+    "Dual-tracer PET in oncology": "双示踪剂 PET 肿瘤成像",
+    "Whole-body metabolism and organ networks": "全身代谢与器官网络",
+    "Cardiovascular and fibrotic disease imaging": "心血管与纤维化疾病成像",
+    "Amyloidosis and amyloid imaging": "淀粉样变性与淀粉样蛋白成像",
+    "Cancer staging and body composition": "肿瘤分期与体成分分析",
+    "Neuroimaging and retinal biomarkers": "神经影像与视网膜生物标志物",
+    "Quantitative PET and instrumentation": "定量 PET 与仪器技术",
+    "Metabolism and immunity": "代谢与免疫",
+    "Drug discovery": "药物发现",
+}
+
 UI = {
     'lang="en"><head>': 'lang="zh-CN"><head>',
     "Song Xue · Published work": "薛嵩 · 研究成果",
@@ -105,6 +122,9 @@ UI = {
     'aria-label="Card view"': 'aria-label="卡片视图"',
     ">List</span>": ">列表</span>",
     ">Cards</span>": ">卡片</span>",
+    'aria-label="Group publications by year"': 'aria-label="按发表年份分组"',
+    ">By topic</span>": ">按主题</span>",
+    ">By year</span>": ">按年份</span>",
     ">Search publications<input": ">搜索成果<input",
     'placeholder="Title, author, journal or DOI"': 'placeholder="中文或英文标题、作者、期刊或 DOI"',
     "Clear filters": "清除筛选",
@@ -131,6 +151,14 @@ MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
 def translated_label(value):
     clean = unescape(value)
+    if clean == "Author’s selection · Graphical abstract":
+        return "作者选图 · 图文摘要"
+    if clean == "Graphical abstract":
+        return "图文摘要"
+    if match := re.fullmatch(r'Author’s selection · Figure (\d+)', clean):
+        return f"作者选图 · 图 {match[1]}"
+    if match := re.fullmatch(r'Also selected · Figure (\d+)', clean):
+        return f"作者另选 · 图 {match[1]}"
     if clean in LABELS:
         return escape(LABELS[clean])
     if match := re.fullmatch(r'Published · Figure (\d+)', clean):
@@ -216,7 +244,8 @@ def translate_page(english, records):
         chinese = chinese.replace(original, localized, 1)
     chinese = re.sub(r'((?:<label>|<option value="[^"]*">))([^<]+)',
                      lambda entry: entry[1] + translated_label(entry[2]), chinese)
-    chinese = re.sub(r'class="year" aria-label="(\d{4}) publications"><h2>\1</h2>', r'class="year" aria-label="\1 年发表的成果"><h2>\1 年</h2>', chinese)
+    chinese = re.sub(r'(<h2 id="topic-[^"]+">)([^<]+)',
+                     lambda heading: heading[1] + escape(RESEARCH_TOPICS[unescape(heading[2])]), chinese)
     chinese = re.sub(r'(\d{4}) · (\d+)(?=")', r'\1 年 · \2 篇', chinese)
     chinese = re.sub(r'(\d{4}): (\d+)(?=[,"])', r'\1 年：\2 篇', chinese)
     chinese = re.sub(r'(id="count" role="status">)(\d+) publications', r'\1共 \2 篇成果', chinese)
